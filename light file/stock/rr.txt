@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Complex Dynamic Mapping</title>
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      margin: 20px;
+      padding: 0;
+      background-color: #f9f9f9;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      color: #4CAF50;
+    }
+    .container {
+      max-width: 600px;
+      margin: 30px auto;
+      padding: 20px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    label {
+      display: block;
+      margin: 15px 0 5px;
+      font-weight: bold;
+    }
+    select, button {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    select:focus, button:focus {
+      border-color: #4CAF50;
+      outline: none;
+      box-shadow: 0 0 4px rgba(76, 175, 80, 0.5);
+    }
+    button {
+      margin-top: 20px;
+      background-color: #4CAF50;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+    .note {
+      margin-top: 20px;
+      font-size: 14px;
+      color: #777;
+      text-align: center;
+    }
+    @media (max-width: 600px) {
+      .container {
+        margin: 10px;
+        padding: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Complex Dynamic Mapping</h1>
+  <div class="container" id="mapping-container">
+    <label for="level1">Level 1:</label>
+    <select id="level1"></select>
+
+    <label for="level2">Level 2:</label>
+    <select id="level2"></select>
+
+    <label for="level3">Level 3:</label>
+    <select id="level3"></select>
+
+    <label for="level4">Level 4:</label>
+    <select id="level4"></select>
+
+    <button id="save-btn">Save</button>
+    <p class="note">Select options in sequence to generate payload on save.</p>
+  </div>
+  
+  <script>
+    const data = {
+      levels: [
+        {
+          name: "Level 1",
+          options: [
+            {
+              value: "L1A",
+              label: "Level 1 - A",
+              nextLevel: {
+                options: [
+                  {
+                    value: "L2A",
+                    label: "Level 2 - A",
+                    nextLevel: {
+                      options: [
+                        {
+                          value: "L3A",
+                          label: "Level 3 - A",
+                          nextLevel: {
+                            options: [
+                              { value: "L4A", label: "Level 4 - A" },
+                              { value: "L4B", label: "Level 4 - B" }
+                            ]
+                          }
+                        },
+                        {
+                          value: "L3B",
+                          label: "Level 3 - B",
+                          nextLevel: {
+                            options: [
+                              { value: "L4C", label: "Level 4 - C" },
+                              { value: "L4D", label: "Level 4 - D" }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    value: "L2B",
+                    label: "Level 2 - B",
+                    nextLevel: {
+                      options: [
+                        { value: "L3C", label: "Level 3 - C" },
+                        { value: "L3D", label: "Level 3 - D" }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              value: "L1B",
+              label: "Level 1 - B",
+              nextLevel: {
+                options: [
+                  { value: "L2C", label: "Level 2 - C" },
+                  { value: "L2D", label: "Level 2 - D" }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    };
+
+    const levelsDropdowns = Array.from({ length: 4 }, (_, i) =>
+      document.getElementById(`level${i + 1}`)
+    );
+
+    const saveButton = document.getElementById("save-btn");
+
+    function initializeDropdown(dropdown, options) {
+      dropdown.innerHTML = '<option value="">Select an option</option>';
+      options.forEach(option => {
+        const optElement = document.createElement("option");
+        optElement.value = option.value;
+        optElement.textContent = option.label;
+        dropdown.appendChild(optElement);
+      });
+    }
+
+    function findOptionsAtLevel(levelOptions, values, currentLevel = 1) {
+      if (currentLevel === values.length) {
+        return levelOptions.find(option => option.value === values[currentLevel - 1]);
+      }
+
+      const nextOption = levelOptions.find(option => option.value === values[currentLevel - 1]);
+      return findOptionsAtLevel(nextOption?.nextLevel?.options || [], values, currentLevel + 1);
+    }
+
+    function handleDropdownChange(event, index) {
+      const selectedValues = levelsDropdowns.map(dropdown => dropdown.value).slice(0, index + 1);
+      const currentOptions = findOptionsAtLevel(data.levels[0].options, selectedValues);
+
+      const nextOptions = currentOptions?.nextLevel?.options || null;
+      populateNextLevels(index, nextOptions);
+    }
+
+    function populateNextLevels(index, options) {
+      for (let i = index + 1; i < levelsDropdowns.length; i++) {
+        levelsDropdowns[i].innerHTML = '<option value="">Select an option</option>';
+        levelsDropdowns[i].disabled = true;
+      }
+
+      if (options) {
+        const nextDropdown = levelsDropdowns[index + 1];
+        if (nextDropdown) {
+          nextDropdown.disabled = false;
+          initializeDropdown(nextDropdown, options);
+        }
+      }
+    }
+
+    levelsDropdowns.forEach((dropdown, index) => {
+      dropdown.addEventListener("change", (event) => handleDropdownChange(event, index));
+    });
+
+    function generatePayload() {
+      const payload = levelsDropdowns.reduce((acc, dropdown, index) => {
+        const selectedValue = dropdown.value;
+        if (selectedValue) {
+          acc[`level${index + 1}`] = selectedValue;
+        }
+        return acc;
+      }, {});
+      console.log("Generated Payload:", payload);
+      alert(JSON.stringify(payload, null, 2));
+    }
+
+    saveButton.addEventListener("click", generatePayload);
+
+    // Initialize Level 1
+    initializeDropdown(levelsDropdowns[0], data.levels[0].options);
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/////////////////////////////
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Complex Dynamic Mapping</title>
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      margin: 20px;
+      padding: 0;
+      background-color: #f9f9f9;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      color: #4CAF50;
+    }
+    .container {
+      max-width: 600px;
+      margin: 30px auto;
+      padding: 20px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    label {
+      display: block;
+      margin: 15px 0 5px;
+      font-weight: bold;
+    }
+    select {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    select:focus {
+      border-color: #4CAF50;
+      outline: none;
+      box-shadow: 0 0 4px rgba(76, 175, 80, 0.5);
+    }
+    .note {
+      margin-top: 20px;
+      font-size: 14px;
+      color: #777;
+      text-align: center;
+    }
+    .btn-save {
+      display: block;
+      width: 100%;
+      padding: 10px;
+      margin-top: 20px;
+      font-size: 16px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn-save:hover {
+      background-color: #45a049;
+    }
+    .output {
+      margin-top: 20px;
+      padding: 10px;
+      background: #f4f4f4;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-family: 'Courier New', Courier, monospace;
+      white-space: pre-wrap;
+    }
+    @media (max-width: 600px) {
+      .container {
+        margin: 10px;
+        padding: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Complex Dynamic Mapping with JSON</h1>
+  <div class="container">
+    <!-- Dropdowns -->
+    <div id="dropdowns"></div>
+    
+    <!-- Save Button -->
+    <button class="btn-save" id="saveButton">Save</button>
+
+    <!-- Output -->
+    <div id="output" class="output"></div>
+  </div>
+
+  <script>
+    // Sample 15-layer data
+    const data = {
+      layer1: {
+        layer2: {
+          layer3: {
+            layer4: {
+              layer5: {
+                layer6: {
+                  layer7: {
+                    layer8: {
+                      layer9: {
+                        layer10: {
+                          layer11: {
+                            layer12: {
+                              layer13: {
+                                layer14: {
+                                  layer15: ["Option A", "Option B", "Option C","Option 6", "Option Y", "Option T"]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    };
+
+    const dropdownContainer = document.getElementById('dropdowns');
+    const saveButton = document.getElementById('saveButton');
+    const output = document.getElementById('output');
+    const dropdownCount = 15; // Total number of dropdowns
+    const dropdowns = []; // To store dropdown DOM elements
+
+    // Initialize dropdowns
+    function initializeDropdowns() {
+      for (let i = 1; i <= dropdownCount; i++) {
+        const label = document.createElement('label');
+        label.textContent = `Layer ${i}:`;
+        label.setAttribute('for', `dropdown${i}`);
+
+        const select = document.createElement('select');
+        select.id = `dropdown${i}`;
+        select.dataset.layer = i;
+        select.innerHTML = '<option value="">Select an option</option>';
+        select.addEventListener('change', () => populateNextDropdown(i));
+
+        dropdownContainer.appendChild(label);
+        dropdownContainer.appendChild(select);
+        dropdowns.push(select);
+      }
+
+      // Populate the first dropdown
+      populateDropdown(dropdowns[0], Object.keys(data));
+    }
+
+    // Populate dropdown with options
+    function populateDropdown(dropdown, options) {
+      dropdown.innerHTML = '<option value="">Select an option</option>';
+      options.forEach(option => {
+        const opt = document.createElement('option');
+        opt.value = option;
+        opt.textContent = option;
+        dropdown.appendChild(opt);
+      });
+    }
+
+    // Populate the next dropdown based on the current selection
+    function populateNextDropdown(currentLayer) {
+      for (let i = currentLayer; i < dropdownCount; i++) {
+        dropdowns[i].innerHTML = '<option value="">Select an option</option>';
+      }
+
+      let selectedPath = data;
+      for (let i = 0; i < currentLayer; i++) {
+        const selectedValue = dropdowns[i].value;
+        if (selectedValue) {
+          selectedPath = selectedPath[selectedValue];
+        } else {
+          return;
+        }
+      }
+
+      const nextDropdown = dropdowns[currentLayer];
+      if (typeof selectedPath === 'object' && !Array.isArray(selectedPath)) {
+        populateDropdown(nextDropdown, Object.keys(selectedPath));
+      } else if (Array.isArray(selectedPath)) {
+        populateDropdown(nextDropdown, selectedPath);
+      }
+    }
+
+    // Generate payload on Save
+    function generatePayload() {
+      const payload = {};
+      dropdowns.forEach((dropdown, index) => {
+        const value = dropdown.value;
+        if (value) {
+          payload[`layer${index + 1}`] = value;
+        }
+      });
+      output.textContent = JSON.stringify(payload, null, 2);
+    }
+
+    // Event listener for Save button
+    saveButton.addEventListener('click', generatePayload);
+
+    // Initialize dropdowns on page load
+    initializeDropdowns();
+  </script>
+</body>
+</html>

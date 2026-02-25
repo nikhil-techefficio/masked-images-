@@ -1,0 +1,31 @@
+{
+  "name": "mysql-rest-api",
+  "version": "1.0.0",
+  "description": "Simple RESTful API for mySQL",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TimParrish/mySQL-REST-API.git"
+  },
+  "keywords": [
+    "mySQL",
+    "RESTful",
+    "REST",
+    "API"
+  ],
+  "author": "Tim Parrish",
+  "license": "GPL-3.0-or-later",
+  "bugs": {
+    "url": "https://github.com/TimParrish/mySQL-REST-API/issues"
+  },
+  "homepage": "https://github.com/TimParrish/mySQL-REST-API#readme",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.17.3",
+    "morgan": "^1.9.1",
+    "mysql": "^2.15.0"
+  }
+}
