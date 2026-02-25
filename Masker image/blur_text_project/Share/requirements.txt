@@ -1,0 +1,5 @@
+opencv-python
+pytesseract
+
+
+C:\Program Files\Tesseract-OCR
